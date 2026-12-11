@@ -1,0 +1,19 @@
+# Hodor - Python bağımlılıkları (Python 3.12 ile test edildi)
+# Kurulum:  python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
+# Web sunucusu ve REST API
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34        # arayüzden fotoğraf yükleme (multipart/form-data)
+pydantic-settings==2.16.4       # .env dosyasından ayar okuma
+
+# NoSQL veritabanı (MongoDB sürücüsü)
+pymongo==4.20.2
+
+# STM32 ile seri port haberleşmesi
+pyserial==3.5
+
+# Görüntü işleme
+opencv-contrib-python==5.1.0.95 # kamera okuma + YuNet yüz tespiti + SFace yüz tanıma
+mediapipe==1.3.0                # el iskeleti (21 nokta) -> hareket tanıma
+numpy==2.5.5

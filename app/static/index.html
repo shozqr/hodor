@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hodor</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🔐 Hodor <small>Yüz + El Hareketi Doğrulama</small></div>
+  <div class="pills">
+    <span class="pill" id="pill-camera" title="Kamera">Kamera</span>
+    <span class="pill" id="pill-serial" title="STM32 seri port">STM32</span>
+    <span class="pill" id="pill-mongo" title="Veritabanı">MongoDB</span>
+    <span class="pill" id="pill-door" title="Kapı (röle) durumu">Kapı</span>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============================== CANLI GÖRÜNTÜ ============================== -->
+  <section class="card live">
+    <div class="video-wrap">
+      <img id="stream" src="/api/stream" alt="Canlı kamera görüntüsü">
+      <div id="countdown" class="countdown" hidden></div>
+    </div>
+    <div class="state" id="state-box">
+      <div class="state-msg" id="state-msg">Bağlanıyor…</div>
+      <div class="progress"><div id="state-progress"></div></div>
+      <dl class="state-grid">
+        <div><dt>Yüz</dt><dd id="st-face">-</dd></div>
+        <div><dt>Hareket</dt><dd id="st-gesture">-</dd></div>
+        <div><dt>Beklenen hareket</dt><dd id="st-expected">-</dd></div>
+        <div><dt>İşlem hızı</dt><dd id="st-fps">-</dd></div>
+      </dl>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="btn-open">🔓 Kapıyı aç</button>
+      <button class="btn" id="btn-close">🔒 Kapat</button>
+      <span class="hint" id="counts"></span>
+    </div>
+  </section>
+
+  <!-- ============================== SEKMELER ============================== -->
+  <section class="card panel">
+    <nav class="tabs">
+      <button data-tab="users" class="active">👤 Kişiler</button>
+      <button data-tab="gestures">✋ Hareketler</button>
+      <button data-tab="logs">📋 Kayıtlar</button>
+      <button data-tab="settings">⚙️ Ayarlar</button>
+      <button data-tab="serial">🔌 Seri Konsol</button>
+    </nav>
+
+    <!-- Kişiler -->
+    <div class="tab active" id="tab-users">
+      <form id="user-form" class="row">
+        <input id="user-name" placeholder="Ad Soyad" required maxlength="60">
+        <select id="user-gesture"></select>
+        <button class="btn primary">➕ Kişi ekle</button>
+      </form>
+      <p class="hint">Kişiyi ekledikten sonra <b>📷 Yüz ekle</b> ile kameradan 5 örnek çekin (kişi kameraya bakmalı,
+        farklı açılardan birkaç kez tekrarlamak tanımayı güçlendirir). Kapının açılması için kişiye bir hareket atanmalıdır.</p>
+      <div id="user-list" class="list"></div>
+    </div>
+
+    <!-- Hareketler -->
+    <div class="tab" id="tab-gestures">
+      <p class="hint"><b>7 hazır hareket</b> listeden seçilir, kayıt gerekmez: Kişiler sekmesinde kişiye atamanız yeterli.
+        Listede olmayan bir hareket istiyorsanız aşağıdan kendiniz kaydedebilirsiniz.</p>
+      <form id="gesture-form" class="row">
+        <input id="gesture-name" placeholder="Hareket adı (ör. Zafer işareti)" required maxlength="40">
+        <input id="gesture-desc" placeholder="Açıklama (isteğe bağlı)" maxlength="200">
+        <select id="gesture-count" title="Örnek sayısı">
+          <option value="15">15 örnek</option><option value="20" selected>20 örnek</option><option value="30">30 örnek</option>
+        </select>
+        <button class="btn primary">⏺ Kaydet</button>
+      </form>
+      <p class="hint">Kendi hareketiniz: butona basınca 3 sn geri sayım başlar; elinizi kameraya gösterip hareketi
+        <b>sabit tutun</b>. Kayıtta hangi eli kullandıysanız girişte de onu kullanın (ör. 🤘, 🤙, üç parmak).</p>
+      <div id="gesture-list" class="list"></div>
+    </div>
+
+    <!-- Kayıtlar -->
+    <div class="tab" id="tab-logs">
+      <div id="stats" class="stats"></div>
+      <div id="chart" class="chart"></div>
+      <div class="row">
+        <select id="log-filter"><option value="">Tüm olaylar</option></select>
+        <button class="btn" id="log-refresh">↻ Yenile</button>
+        <span class="spacer"></span>
+        <button class="btn danger" id="log-clear">🗑 Kayıtları temizle</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Zaman</th><th>Olay</th><th>Kişi</th><th>Hareket</th><th>Skor</th><th>Açıklama</th><th></th></tr></thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="log-total"></p>
+    </div>
+
+    <!-- Ayarlar -->
+    <div class="tab" id="tab-settings">
+      <form id="settings-form">
+        <fieldset>
+          <legend>📷 Kamera</legend>
+          <label>Kaynak <select id="cam-select"></select></label>
+          <label id="cam-custom-wrap">Özel kaynak
+            <input id="cam-custom" placeholder="/dev/video0 · 0 · http://telefon:8080/video · video.mp4"></label>
+          <label>Genişlik <input name="camera_width" type="number" min="160" max="1920"></label>
+          <label>Yükseklik <input name="camera_height" type="number" min="120" max="1080"></label>
+          <label class="check"><input name="camera_mirror" type="checkbox"> Ayna görüntü (selfie)</label>
+        </fieldset>
+        <fieldset>
+          <legend>🔌 STM32 Seri Port</legend>
+          <label>Port <select id="serial-select"></select></label>
+          <label id="serial-custom-wrap">Özel port <input id="serial-custom" placeholder="/dev/ttyACM0"></label>
+          <label>Baud <select name="serial_baud">
+            <option>9600</option><option>19200</option><option>38400</option><option>57600</option>
+            <option>115200</option><option>230400</option><option>460800</option><option>921600</option>
+          </select></label>
+        </fieldset>
+        <fieldset>
+          <legend>🧠 Tanıma</legend>
+          <label>Yüz benzerlik eşiği (%) <input name="face_threshold" type="number" step="1" min="10" max="95">
+            <small>büyük = daha seçici (SFace önerisi %36)</small></label>
+          <label>Hazır hareket benzerlik eşiği (%) <input name="gesture_builtin_score" type="number" step="1" min="30" max="99">
+            <small>büyük = daha seçici (modelin güveni)</small></label>
+          <label>Kaydedilen hareket benzerlik eşiği (%) <input name="gesture_threshold" type="number" step="1" min="0" max="95">
+            <small>büyük = daha seçici (%100 − ortalama eklem sapması)</small></label>
+          <label>Yüz doğrulama (kare) <input name="face_confirm_frames" type="number" min="1" max="30"></label>
+          <label>Hareket tutma süresi (ms) <input name="gesture_hold_ms" type="number" min="0" max="5000" step="100"></label>
+        </fieldset>
+        <fieldset>
+          <legend>🚪 Kapı</legend>
+          <label>Röle açık kalma (ms) <input name="door_open_ms" type="number" min="100" max="30000" step="100"></label>
+          <label>Açılış sonrası bekleme (ms) <input name="cooldown_ms" type="number" min="0" max="60000" step="500"></label>
+          <label>Tanınmayan yüz kayıt aralığı (sn) <input name="unknown_log_interval_s" type="number" min="1" max="3600"></label>
+        </fieldset>
+        <div class="row">
+          <button class="btn primary">💾 Kaydet ve uygula</button>
+          <button class="btn" type="button" id="dev-refresh">↻ Cihazları yenile</button>
+          <span class="spacer"></span>
+          <button class="btn danger" type="button" id="settings-reset">↺ .env varsayılanlarına dön</button>
+        </div>
+        <p class="hint">Değerler başlangıçta <code>.env</code> dosyasından gelir. Buradan kaydedilen değerler MongoDB'de
+          saklanır ve .env'yi ezer; <span class="ovr">turuncu</span> alanlar arayüzden değiştirilmiştir.</p>
+      </form>
+    </div>
+
+    <!-- Seri konsol -->
+    <div class="tab" id="tab-serial">
+      <div class="row"><span id="serial-info" class="hint"></span></div>
+      <div class="console" id="serial-console"></div>
+      <form id="serial-form" class="row">
+        <input id="serial-line" placeholder="Komut yazın (PING, STATUS, OPEN 2000, DENY, CLOSE, BEEP 2000 200)" maxlength="60" autocomplete="off">
+        <button class="btn primary">Gönder</button>
+      </form>
+      <div class="row quick">
+        <button class="btn" data-cmd="PING">PING</button>
+        <button class="btn" data-cmd="STATUS">STATUS</button>
+        <button class="btn" data-cmd="OPEN 2000">OPEN 2000</button>
+        <button class="btn" data-cmd="CLOSE">CLOSE</button>
+        <button class="btn" data-cmd="DENY">DENY</button>
+        <button class="btn" data-cmd="BEEP 2000 200">🔔 BEEP</button>
+      </div>
+      <p class="hint">→ bilgisayardan STM32'ye, ← STM32'den bilgisayara. <code>EVT</code> ile başlayan satırlar kartın
+        kendiliğinden gönderdiği olaylardır (mavi butona basınca <code>EVT BUTTON</code>).</p>
+    </div>
+  </section>
+</main>
+
+<div id="toasts"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

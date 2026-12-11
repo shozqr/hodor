@@ -1,0 +1,27 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Ortam / gizli ayarlar
+.env
+
+# Yapay zeka modelleri (scripts/download_models.py ile indirilir)
+models/
+
+# Keil derleme çıktıları ve kişisel dosyalar
+firmware/**/MDK-ARM/kapi_kontrol/
+firmware/**/MDK-ARM/*.uvguix.*
+firmware/**/MDK-ARM/*.log
+firmware/**/MDK-ARM/RTE/
+firmware/**/MDK-ARM/DebugConfig/
+firmware/**/.mxproject
+firmware/**/MXTmpFiles/
+
+# Editör / sistem
+.vscode/
+.idea/
+.DS_Store
+*.swp

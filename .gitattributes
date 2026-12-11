@@ -1,0 +1,4 @@
+# ST'nin hazır sürücüleri (HAL / CMSIS) ve başlangıç dosyası GitHub dil istatistiğine sayılmasın;
+# yoksa ~6 MB C kodu yüzünden proje "C" görünür.
+firmware/kapi_kontrol/Drivers/** linguist-vendored
+firmware/kapi_kontrol/MDK-ARM/startup_*.s linguist-vendored

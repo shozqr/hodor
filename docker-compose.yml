@@ -1,0 +1,43 @@
+# Kullanım:  cp .env.example .env   &&   docker compose up -d --build
+# Arayüz:    http://localhost:8000          MongoDB: mongodb://localhost:27017
+name: hodor
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"   # MongoDB Compass / NoSQLBooster ile incelemek için
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    image: hodor:latest
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    # Kameranın ve STM32'nin arayüzden seçilebilmesi ve sonradan takılabilmesi için
+    # /dev bağlanır; erişim yalnızca aşağıdaki aygıt türleriyle sınırlandırılır.
+    volumes:
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 81:* rmw"    # video4linux  -> /dev/video*  (kameralar)
+      - "c 166:* rmw"   # USB CDC ACM  -> /dev/ttyACM* (ST-LINK sanal COM portu)
+      - "c 188:* rmw"   # USB seri     -> /dev/ttyUSB* (CH340/FTDI dönüştürücüler)
+
+volumes:
+  mongo_data:

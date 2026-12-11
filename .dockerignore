@@ -1,0 +1,9 @@
+.venv
+venv
+.git
+.env
+models
+firmware
+docs
+**/__pycache__
+*.md
